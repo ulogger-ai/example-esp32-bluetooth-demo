@@ -1,0 +1,20 @@
+menu "uLogger example"
+
+    config ULOGGER_EXAMPLE_BUTTON_GPIO
+        int "Button GPIO (active low)"
+        default 9 if IDF_TARGET_ARCH_RISCV
+        default 0
+        help
+            GPIO of the button that generates the demo logs and the crash.
+            The default is the BOOT button of the Espressif DevKit boards:
+            GPIO0 on ESP32 and ESP32-S3, GPIO9 on ESP32-C3 and ESP32-C6.
+
+    config ULOGGER_EXAMPLE_LED_GPIO
+        int "LED GPIO (-1 for none)"
+        default 2 if IDF_TARGET_ESP32
+        default -1
+        help
+            GPIO of a plain LED to blink once a second. Leave at -1 on boards
+            that only have an addressable RGB LED.
+
+endmenu

@@ -1,0 +1,2 @@
+bleak
+ulogger-cloud==1.2.4
