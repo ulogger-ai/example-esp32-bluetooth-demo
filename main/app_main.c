@@ -12,6 +12,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
+#include "esp_attr.h"
 #include "esp_mac.h"
 #include "esp_timer.h"
 #include "nvs_flash.h"
@@ -42,7 +43,10 @@ static esp_timer_handle_t config_revert_timer;
 // ============================================================================
 
 #define PRETRIG_BUF_SIZE 300
-static uint8_t pretrigger_buf[PRETRIG_BUF_SIZE];
+// Not zeroed at startup, so it survives the reboot that follows a panic. On the
+// next boot uLogger writes the lines still in it that meet the stored log level
+// to flash, as its fault handler does on other chips.
+static __NOINIT_ATTR uint8_t pretrigger_buf[PRETRIG_BUF_SIZE];
 
 static char device_serial[13]; // "AABBCCDDEEFF" + null
 

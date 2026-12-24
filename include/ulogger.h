@@ -72,7 +72,8 @@ typedef struct {
     const ulogger_mem_ctl_block_t *mcb_param; // Memory control block array
     uint32_t mcb_len;           // Size of the memory control block array in BYTES -- sizeof(array), not an element count
     uint16_t pretrigger_log_count; // Number of pretrigger logs to keep in buffer
-    uint8_t *pretrigger_buffer;  // Pointer to pretrigger buffer (user-allocated)
+    uint8_t *pretrigger_buffer;  // Pointer to pretrigger buffer (user-allocated). Platform ports
+                                 // keep it across a restart: see "Platform Ports (ESP32)" below.
     uint16_t pretrigger_buffer_size; // Size of pretrigger buffer in bytes
 
     // Timestamp configuration
@@ -334,9 +335,22 @@ void ulogger_flush_pretrigger_to_nv(void);
 // The RISC-V library is soft-float (ilp32): it links on the chips without an FPU
 // (ESP32-C2/C3/C6/H2), not on those ESP-IDF builds as ilp32f such as the ESP32-P4.
 //
-// Logs still in the RAM pretrigger buffer when the platform panics are lost.
-// Nothing flushes them to non-volatile memory from the panic handler, as the
-// Cortex-M fault handler does.
+// Nothing flushes the RAM pretrigger buffer to non-volatile memory from the
+// platform's panic handler, as the Cortex-M fault handler does. The next
+// ulogger_init() does it instead, if the buffer survived the restart:
+//  - Place pretrigger_buffer in memory the restart does not clear (__NOINIT_ATTR
+//    under ESP-IDF). Otherwise the logs still in it at a panic are lost. A power
+//    loss loses them either way.
+//  - The library keeps a 36-byte record at the start of the buffer, so the buffer
+//    holds that much less. A buffer under 253 bytes is used whole and not recovered.
+//  - ulogger_init() writes the recovered frames, so the NV driver has to be ready
+//    for writes before it is called. If that write resets the device, the frames
+//    are dropped rather than tried again on the next start.
+//  - What is written is what the fault handler would have written: the frames that
+//    pass the level and module filter last set before the restart.
+//  - Frames are discarded when application_id or git_hash differ from the build
+//    that logged them, since they would decode against the wrong firmware image.
+//    git_hash therefore has to change with every build.
 
 /**
  * @brief Reads part of a platform-captured core dump

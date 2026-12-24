@@ -128,6 +128,7 @@ Let's move on to see more detailed logging.
 
 - **Library** — `lib/` holds the prebuilt uLogger library for each CPU family; `main/CMakeLists.txt` links the one that matches the selected chip.
 - **Log storage** — binary logs are stored in the `ulog` partition declared in `partitions.csv` (`main/flash_driver.c`).
+- **Pre-trigger buffer** — declared with `__NOINIT_ATTR` (`main/app_main.c`), so it keeps its contents across the reboot that follows a panic. On the next boot uLogger writes the lines still in it that meet the stored log level to the `ulog` partition. An error-level log already writes the lines before it as it is logged, so with this example's `ULOG_ERROR` level the button crash has nothing left to recover; lower `.level` in `main/app_main.c` to see lines logged after the last error survive a crash. The lines are not kept through a power loss, and uLogger takes the first 36 bytes of the buffer for its own record. Recovered lines are tied to `GIT_HASH`, which a real project makes unique for every build (`include/git_config.h`).
 - **Core dumps** — ESP-IDF writes the core dump to the `coredump` partition when the firmware panics. On the next boot `main/core_dump.c` hands it to uLogger, which adds the device and firmware identification the cloud needs.
 - **Threading** — every uLogger call is made from one task (`main/app_main.c`); the Bluetooth stack, timers and the button interrupt post events to it.
 - **Module table** — `main/ulogger_sections.ld` keeps the debug module table in the ELF file, where uLogger Cloud reads it.
