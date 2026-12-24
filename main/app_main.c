@@ -44,8 +44,8 @@ static esp_timer_handle_t config_revert_timer;
 
 #define PRETRIG_BUF_SIZE 300
 // Not zeroed at startup, so it survives the reboot that follows a panic. On the
-// next boot uLogger writes the lines still in it that meet the stored log level
-// to flash, as its fault handler does on other chips.
+// next boot uLogger writes the most recent lines still in it to flash, whatever
+// their level, as its fault handler does on other chips.
 static __NOINIT_ATTR uint8_t pretrigger_buf[PRETRIG_BUF_SIZE];
 
 static char device_serial[13]; // "AABBCCDDEEFF" + null

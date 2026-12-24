@@ -71,7 +71,9 @@ typedef struct {
     ulogger_flags_level_t flags_level; // Flags and level configuration
     const ulogger_mem_ctl_block_t *mcb_param; // Memory control block array
     uint32_t mcb_len;           // Size of the memory control block array in BYTES -- sizeof(array), not an element count
-    uint16_t pretrigger_log_count; // Number of pretrigger logs to keep in buffer
+    uint16_t pretrigger_log_count; // Number of pretrigger logs to keep in buffer. An error-level log, a
+                                   // failed assert or a captured fault writes that many to NV whatever
+                                   // their level or module.
     uint8_t *pretrigger_buffer;  // Pointer to pretrigger buffer (user-allocated). Platform ports
                                  // keep it across a restart: see "Platform Ports (ESP32)" below.
     uint16_t pretrigger_buffer_size; // Size of pretrigger buffer in bytes
@@ -309,11 +311,14 @@ uint32_t ulogger_read_nv_logs_with_header(void *dest, uint32_t max_bytes, uint32
 uint32_t ulogger_read_nv_logs(void *dest, uint32_t max_bytes);
 
 /**
- * @brief Flush all pretrigger logs to NV memory
+ * @brief Flush the pretrigger logs to NV memory
  * 
  * Call this function to ensure all buffered logs in the pretrigger buffer (RAM) are
  * written to non-volatile memory before reading or transmitting logs. This is typically
  * called before ulogger_get_nv_log_usage() and ulogger_read_nv_logs_with_header().
+ * 
+ * Only logs that pass the current level and module filter are written; the rest are
+ * dropped, as they would have been when they aged out of the buffer.
  * 
  * @note This function should be called before attempting to read logs for transmission
  *       to ensure all recent logs are persisted to NV memory.
@@ -346,8 +351,12 @@ void ulogger_flush_pretrigger_to_nv(void);
 //  - ulogger_init() writes the recovered frames, so the NV driver has to be ready
 //    for writes before it is called. If that write resets the device, the frames
 //    are dropped rather than tried again on the next start.
-//  - What is written is what the fault handler would have written: the frames that
-//    pass the level and module filter last set before the restart.
+//  - What is written is what the fault handler would have written: the newest
+//    pretrigger_log_count frames whatever their level or module, and older ones
+//    that pass the level and module filter last set before the restart. That holds
+//    for any restart the buffer survives, a planned one included: call
+//    ulogger_flush_pretrigger_to_nv() before a planned restart to keep only the
+//    frames that pass the filter.
 //  - Frames are discarded when application_id or git_hash differ from the build
 //    that logged them, since they would decode against the wrong firmware image.
 //    git_hash therefore has to change with every build.
