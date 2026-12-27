@@ -108,9 +108,11 @@ python bluetooth.py
 
 The device advertises as `uLogger ESP32`.
 
+The script then stays connected and keeps running until you stop it with Ctrl-C. Once a minute it publishes a `heartbeat` metric for the device, which tells uLogger Cloud the device is alive, and an `rssi` metric with the signal strength in dBm that the device measures on the connection. When the device disconnects, the script scans for it and connects again.
+
 ## 8. Generate Logs
 
-Follow the log instructions that are displayed in the serial monitor. You can generate logs and a crash by pressing the BOOT button. The board reboots after the crash and the core dump is transferred the next time `bluetooth.py` connects.
+Follow the log instructions that are displayed in the serial monitor. You can generate logs and a crash by pressing the BOOT button. The board reboots after the crash and the core dump is transferred the next time `bluetooth.py` connects, which it does by itself if it is still running.
 
 ## Exploring the web platform
 Now that you have successfully published logs into uLogger Cloud, lets review how to view those.
@@ -131,6 +133,7 @@ Let's move on to see more detailed logging.
 - **Pre-trigger buffer** — declared with `__NOINIT_ATTR` (`main/app_main.c`), so it keeps its contents across the reboot that follows a panic. On the next boot uLogger writes the most recent `pretrigger_log_count` lines still in it to the `ulog` partition, whatever their level, as it does for the lines before an error-level log. It does that only after a crash: `ulogger_port_restart_was_fault()` (`main/ulogger_port.c`) reads the reset reason, and after a plain `esp_restart()` only lines that meet the stored level are written. The button crash logs an error first, which writes the lines before it straight away, so this demo leaves nothing in the buffer to recover; log a line after the error in `main/app_main.c` to see it survive the crash. The lines are not kept through a power loss, and uLogger takes the first 36 bytes of the buffer for its own record. Recovered lines are tied to `GIT_HASH`, which a real project makes unique for every build (`include/git_config.h`).
 - **Core dumps** — ESP-IDF writes the core dump to the `coredump` partition when the firmware panics. On the next boot `main/core_dump.c` hands it to uLogger, which adds the device and firmware identification the cloud needs.
 - **Threading** — every uLogger call is made from one task (`main/app_main.c`); the Bluetooth stack, timers and the button interrupt post events to it.
+- **Metrics** — the `rssi` characteristic (`main/ble_gatt.c`) returns the signal strength of the connection, read from the Bluetooth controller when `bluetooth.py` asks for it. The script publishes it with the heartbeat.
 - **Module table** — `main/ulogger_sections.ld` keeps the debug module table in the ELF file, where uLogger Cloud reads it.
 
 ## License
