@@ -43,12 +43,16 @@ static const ble_uuid128_t config_uuid =
 // 5828e769-1420-4363-ab28-04037d9ff755
 static const ble_uuid128_t log_config_uuid =
     UUID128(0x58, 0x28, 0xe7, 0x69, 0x14, 0x20, 0x43, 0x63, 0xab, 0x28, 0x04, 0x03, 0x7d, 0x9f, 0xf7, 0x55);
+// 7828e769-1420-4363-ab28-04037d9ff755
+static const ble_uuid128_t rssi_uuid =
+    UUID128(0x78, 0x28, 0xe7, 0x69, 0x14, 0x20, 0x43, 0x63, 0xab, 0x28, 0x04, 0x03, 0x7d, 0x9f, 0xf7, 0x55);
 
 static uint16_t log_data_handle;
 static uint16_t log_ack_handle;
 static uint16_t core_dump_data_handle;
 static uint16_t config_handle;
 static uint16_t log_config_handle;
+static uint16_t rssi_handle;
 
 // Device identification served from the config characteristic.
 static uint8_t config_value[128];
@@ -65,11 +69,21 @@ static void start_advertising(void);
 static int ulogger_chr_access(uint16_t conn_handle, uint16_t attr_handle,
                               struct ble_gatt_access_ctxt *ctxt, void *arg)
 {
-  (void)conn_handle;
   (void)arg;
 
   if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR && attr_handle == config_handle) {
     int rc = os_mbuf_append(ctxt->om, config_value, config_value_len);
+    return (rc == 0) ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+  }
+
+  // RSSI of this connection as the device sees it: 1 signed byte, in dBm.
+  // The Python host reads it once a minute and publishes it as a metric.
+  if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR && attr_handle == rssi_handle) {
+    int8_t rssi = 0;
+    if (ble_gap_conn_rssi(conn_handle, &rssi) != 0) {
+      return BLE_ATT_ERR_UNLIKELY;
+    }
+    int rc = os_mbuf_append(ctxt->om, &rssi, sizeof(rssi));
     return (rc == 0) ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
   }
 
@@ -146,6 +160,12 @@ static const struct ble_gatt_svc_def gatt_services[] = {
                 .access_cb = ulogger_chr_access,
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_WRITE_NO_RSP,
                 .val_handle = &log_config_handle,
+            },
+            {
+                .uuid = &rssi_uuid.u,
+                .access_cb = ulogger_chr_access,
+                .flags = BLE_GATT_CHR_F_READ,
+                .val_handle = &rssi_handle,
             },
             {0},
         },
