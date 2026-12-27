@@ -132,3 +132,7 @@ Let's move on to see more detailed logging.
 - **Core dumps** — ESP-IDF writes the core dump to the `coredump` partition when the firmware panics. On the next boot `main/core_dump.c` hands it to uLogger, which adds the device and firmware identification the cloud needs.
 - **Threading** — every uLogger call is made from one task (`main/app_main.c`); the Bluetooth stack, timers and the button interrupt post events to it.
 - **Module table** — `main/ulogger_sections.ld` keeps the debug module table in the ELF file, where uLogger Cloud reads it.
+
+## License
+
+The uLogger libraries, headers, and example code in this repository are proprietary and provided under the [uLogger Embedded Software License](LICENSE). They may be used only to build firmware that sends data to the uLogger service. Files that carry another party's copyright notice remain under that party's terms.
