@@ -122,7 +122,8 @@ Now that you have successfully published logs into uLogger Cloud, lets review ho
 
 Let's move on to see more detailed logging.
 1. Click on the Debug Logs on the left navigation. You should see at least one error message in the list. Click error text to expand the log message.
-2. Click on the device address of your specific device to open the log history for that specific device. You should now see several logs captured prior to the error message and the crash.
+2. Click on the device address in the expanded entry. This opens the Device page for your device.
+3. Click **Device Logs** on that page to open the log history for that specific device. You should now see several logs captured prior to the error message and the crash.
 
 ---
 
